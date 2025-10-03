@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>PERA Coin Chat Network</title>
+
+  <!-- Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gun/sea.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gun/axe.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold: #f2c94c;
+      --dark: #001a11;
+      --green: #003322;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 30% 30%, var(--green), var(--dark));
+      font-family: 'Orbitron', sans-serif;
+      color: var(--gold);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(0, 26, 17, 0.9);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 0 30px rgba(242, 201, 76, 0.3);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      max-height: 90vh;
+    }
+
+    h1 {
+      text-align: center;
+      color: var(--gold);
+      text-shadow: 0 0 10px var(--gold);
+      font-size: 1.6em;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--gold);
+      background: rgba(0, 0, 0, 0.6);
+      color: var(--gold);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9em;
+    }
+
+    button {
+      background: var(--gold);
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      width: 100%;
+    }
+
+    button:hover {
+      background: #ffd700;
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .msg {
+      background: rgba(242, 201, 76, 0.1);
+      border-left: 3px solid var(--gold);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85em;
+      margin-bottom: 6px;
+      word-wrap: break-word;
+    }
+
+    .messages {
+      height: 250px;
+      overflow-y: auto;
+      padding: 10px;
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      background: rgba(0,0,0,0.4);
+      scroll-behavior: smooth;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .input-area input {
+      flex: 1;
+      min-width: 60%;
+    }
+
+    .coin {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #d4af37, #b8860b);
+      box-shadow: 0 0 40px rgba(242, 201, 76, 0.7),
+                  inset 0 0 15px rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px auto;
+      transform: scale(0);
+      font-size: 1.8em;
+      color: #111;
+    }
+
+    p, h3 {
+      text-align: center;
+      margin: 5px 0;
+      font-size: 0.9em;
+    }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 1.4em; }
+      button { font-size: 0.9em; padding: 10px; }
+      input, textarea { font-size: 0.85em; }
+      .messages { height: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Coin Splash -->
+  <div class="coin">TAX</div>
+
+  <!-- Key Generation -->
+  <div class="container" id="key-container">
+    <h1>Welcome to PERA Coin Chat</h1>
+    <div id="gen-key-section">
+      <p>We’ve generated your decentralized identity.</p>
+      <input id="usernameDisplay" readonly />
+      <textarea id="keyDisplay" rows="5" readonly></textarea>
+      <button id="copyKeyBtn">Copy Key</button>
+      <button id="continueBtn">Continue</button>
+    </div>
+    <div id="restore-section" style="display:none;">
+      <h3>Restore Account</h3>
+      <textarea id="restoreKeyInput" rows="5" placeholder="Paste your key here..."></textarea>
+      <button id="restoreBtn">Restore Identity</button>
+    </div>
+    <button id="showRestoreBtn">Have a key? Restore</button>
+  </div>
+
+  <!-- Room Selection -->
+  <div class="container" id="room-container">
+    <h1>Choose Room</h1>
+    <select id="roomSelect"></select>
+    <input id="newRoomName" placeholder="Create new room..." />
+    <button id="joinRoomBtn">Join Room</button>
+  </div>
+
+  <!-- Chat -->
+  <div class="container" id="chat-container">
+    <h1 id="roomTitle"></h1>
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <input id="msgInput" type="text" placeholder="Type message..." />
+      <button id="sendBtn">Send</button>
+    </div>
+    <button id="exitRoomBtn">Exit Room</button>
+  </div>
+
+  <script>
+    const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
+    const user = gun.user();
+    let currentRoom = null;
+    let currentUser = { alias: '', pair: null };
+
+    const coin = document.querySelector('.coin');
+    const keyContainer = document.getElementById('key-container');
+    const roomContainer = document.getElementById('room-container');
+    const chatContainer = document.getElementById('chat-container');
+    const roomSelect = document.getElementById('roomSelect');
+    const messagesDiv = document.getElementById('messages');
+    const roomTitle = document.getElementById('roomTitle');
+
+    // Animate coin
+    gsap.to(coin, { scale: 1, duration: 1.5, ease: "elastic.out(1,0.5)" });
+    gsap.to(keyContainer, { display: 'flex', delay: 1, opacity: 1 });
+
+    // Auto-generate user + key
+    async function generateIdentity() {
+      const alias = "User-" + Math.floor(Math.random() * 9999);
+      const pair = await Gun.SEA.pair();
+      currentUser = { alias, pair };
+      document.getElementById('usernameDisplay').value = alias;
+      document.getElementById('keyDisplay').value = JSON.stringify(pair);
+      user.auth(pair);
+    }
+    generateIdentity();
+
+    // Copy key
+    document.getElementById('copyKeyBtn').onclick = () => {
+      const keyText = document.getElementById('keyDisplay').value;
+      navigator.clipboard.writeText(keyText);
+      alert('Key copied!');
+    };
+
+    // Continue
+    document.getElementById('continueBtn').onclick = () => {
+      gsap.to(keyContainer, { opacity: 0, duration: 0.5, onComplete: () => {
+        keyContainer.style.display = 'none';
+        showRooms();
+      }});
+    };
+
+    // Show restore
+    document.getElementById('showRestoreBtn').onclick = () => {
+      document.getElementById('gen-key-section').style.display = 'none';
+      document.getElementById('restore-section').style.display = 'block';
+    };
+
+    // Restore from pasted key
+    document.getElementById('restoreBtn').onclick = () => {
+      try {
+        const pair = JSON.parse(document.getElementById('restoreKeyInput').value.trim());
+        user.auth(pair);
+        currentUser.pair = pair;
+        currentUser.alias = "RestoredUser";
+        showRooms();
+      } catch (e) {
+        alert("Invalid key format!");
+      }
+    };
+
+    // ROOMS
+    function showRooms() {
+      roomContainer.style.display = 'flex';
+      gsap.from(roomContainer, { opacity: 0, y: 50, duration: 0.8 });
+      roomSelect.innerHTML = ''; // clear previous
+      gun.get('taxcoin-rooms').map().once((data, key) => {
+        if (data) {
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = key;
+          roomSelect.appendChild(opt);
+        }
+      });
+    }
+
+    document.getElementById('joinRoomBtn').onclick = () => {
+      const newRoom = document.getElementById('newRoomName').value.trim();
+      const selectedRoom = roomSelect.value;
+      currentRoom = newRoom || selectedRoom;
+      if (!currentRoom) return alert("Select or create a room");
+      gun.get('taxcoin-rooms').get(currentRoom).put({created: Date.now()});
+      openRoom(currentRoom);
+    };
+
+    function openRoom(room) {
+      gsap.to(roomContainer, { opacity: 0, duration: 0.5, onComplete: () => {
+        roomContainer.style.display = 'none';
+        chatContainer.style.display = 'flex';
+        gsap.from(chatContainer, { opacity: 0, y: 50, duration: 0.8 });
+      }});
+      roomTitle.textContent = "#" + room;
+      messagesDiv.innerHTML = '';
+      loadMessages(room);
+    }
+
+    function loadMessages(room) {
+      const roomNode = gun.get('taxcoin-rooms').get(room).get('messages');
+      roomNode.map().on((msg, id) => {
+        if (!msg) return;
+        const el = document.createElement('div');
+        el.className = 'msg';
+        el.textContent = msg.user + ": " + msg.text;
+        messagesDiv.appendChild(el);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        gsap.from(el, {opacity: 0, x: -30, duration: 0.4});
+      });
+    }
+
+    document.getElementById('sendBtn').onclick = sendMessage;
+    document.getElementById('msgInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    function sendMessage() {
+      const text = document.getElementById('msgInput').value.trim();
+      if (!text || !currentRoom) return;
+      const msg = { user: currentUser.alias, text, time: Date.now() };
+      gun.get('taxcoin-rooms').get(currentRoom).get('messages').set(msg);
+      document.getElementById('msgInput').value = '';
+    }
+
+    document.getElementById('exitRoomBtn').onclick = () => {
+      gsap.to(chatContainer, { opacity: 0, duration: 0.5, onComplete: () => {
+        chatContainer.style.display = 'none';
+        roomContainer.style.display = 'flex';
+        gsap.from(roomContainer, { opacity: 0, y: 50, duration: 0.8 });
+      }});
+      currentRoom = null;
+    };
+  </script>
+</body>
+</html>
